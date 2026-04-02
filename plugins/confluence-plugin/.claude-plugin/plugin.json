@@ -1,0 +1,5 @@
+{
+  "name": "confluence-plugin",
+  "description": "コンフルのドキュメントを参照する機能を提供します",
+  "version": "1.0.0"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "foxtamp-plugins",
+  "metadata": {
+    "description": "狐印プラグインマーケットプレイス"
+  },
+  "owner": {
+    "name": "Sinoa",
+    "email": "sinoans@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "confluence-plugin",
+      "source": "./plugins/confluence-plugin",
+      "description": "コンフル関係の機能を提供するプラグインです"
+    }
+  ]
+}

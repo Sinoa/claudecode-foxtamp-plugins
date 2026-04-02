@@ -1,0 +1,16 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment and secrets
+.env
+.env.*
+.env.local
+!.env.example
+
+# Credentials
+*.pem
+*.key
+*.p12
+credentials.json
+token.json
