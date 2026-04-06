@@ -1,12 +1,8 @@
-# novel-writing-assistant
+# Novel Writing Assistant
 
-小説執筆支援プラグイン for Claude Code
+キャラクター設定・世界観・物語構成の構築から、実際の執筆・整合性チェック・出版用出力までを一貫して支援する Claude Code プラグインです。日本語小説の執筆に最適化されています。
 
-## 概要
-
-キャラクター設定・世界観・物語構成の構築から、実際の執筆・整合性チェック・出版用出力までを一貫して支援するClaude Codeプラグイン。日本語小説の執筆に最適化されている。
-
-## スキル一覧
+## 機能
 
 | スキル | コマンド | 説明 |
 |--------|---------|------|
@@ -21,17 +17,19 @@
 
 ## 使い方
 
-### インストール
+### Claude Code から自動的に使用される場合
 
-マーケットプレイス経由:
-```
-/plugin install novel-writing-assistant@{marketplace-name}
-```
+プラグインをインストールすると、以下のようなプロンプトで自動的にトリガーされます:
 
-ローカル開発:
-```bash
-claude --plugin-dir ./novel-writing-assistant
-```
+- 「キャラを作りたい」→ character-building
+- 「世界観を考えよう」→ world-building
+- 「構成を練りたい」→ story-structure
+- 「続きを書いて」→ scene-writing
+- 「矛盾がないか確認して」→ consistency-check
+- 「原稿を出力したい」→ publish
+- 「プロジェクトを移行したい」→ migrate
+
+スラッシュコマンド（`/character-building`、`/scene-writing` など）で明示的に呼び出すこともできます。
 
 ### 推奨ワークフロー
 
@@ -51,25 +49,41 @@ claude --plugin-dir ./novel-writing-assistant
 7. パブリッシュ        →  出版用形式での最終出力
 ```
 
-順番は固定ではなく、必要に応じてどのスキルからでも使用できる。
+順番は固定ではなく、必要に応じてどのスキルからでも使用できます。
 
-### 自動トリガー
+## スキル構成
 
-スキルはスラッシュコマンドで明示的に呼び出すほか、自然な日本語のリクエストでも自動的にトリガーされる:
+```
+skills/
+  novel-project-init/
+    SKILL.md                # プロジェクト初期化スキル定義
+  character-building/
+    SKILL.md                # キャラクター設定構築スキル定義
+    references/             # キャラテンプレート・口調設計ガイド
+  world-building/
+    SKILL.md                # 世界観構築スキル定義
+    references/             # 世界テンプレート・体系設計ガイド
+  story-structure/
+    SKILL.md                # 物語構成設計スキル定義
+    references/             # 構成テンプレート・アーク設計ガイド
+  scene-writing/
+    SKILL.md                # シーン執筆スキル定義
+    references/             # 文章技法ガイド
+  consistency-check/
+    SKILL.md                # 整合性チェックスキル定義
+  publish/
+    SKILL.md                # パブリッシュスキル定義
+    references/             # フォーマットガイド・HTMLスタイル
+  migrate/
+    SKILL.md                # マイグレーションスキル定義
+    references/             # マイグレーションパターン
+agents/
+  consistency-reviewer.md   # 整合性レビューエージェント定義
+```
 
-- 「キャラを作りたい」→ character-building
-- 「世界観を考えよう」→ world-building
-- 「構成を練りたい」→ story-structure
-- 「続きを書いて」→ scene-writing
-- 「矛盾がないか確認して」→ consistency-check
-- 「原稿を出力したい」→ publish
-- 「パブリッシュして」→ publish
-- 「プロジェクトを移行したい」→ migrate
-- 「構造を変換して」→ migrate
+## 生成されるプロジェクト構造
 
-## プロジェクト構造
-
-このプラグインが生成する小説プロジェクトの構造:
+`/novel-project-init` で生成される小説プロジェクトのディレクトリ構造:
 
 ```
 novel-project/
@@ -111,4 +125,4 @@ novel-project/
 
 ## ライセンス
 
-zlib License
+zlib

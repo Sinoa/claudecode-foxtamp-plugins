@@ -7,6 +7,7 @@
 | プラグイン | バージョン | 説明 |
 |-----------|-----------|------|
 | [confluence-plugin](./plugins/confluence-plugin/) | 1.0.0 | セルフホスト型 Confluence のページ取得・検索・探索 |
+| [novel-writing-assistant](./plugins/novel-writing-assistant/) | 1.0.0 | 小説執筆支援（キャラ設定・世界観・構成・執筆・整合性チェック・出版出力） |
 
 ## インストール
 
@@ -40,12 +41,14 @@ claude plugin marketplace add Sinoa/claudecode-foxtamp-plugins
 
 ```
 /plugin install confluence-plugin@foxtamp-plugins
+/plugin install novel-writing-assistant@foxtamp-plugins
 ```
 
 ターミナルから:
 
 ```bash
 claude plugin install confluence-plugin@foxtamp-plugins
+claude plugin install novel-writing-assistant@foxtamp-plugins
 ```
 
 または対話的 UI を使用:
