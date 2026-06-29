@@ -1,0 +1,49 @@
+{
+  "title": "サンプルドキュメント — 全3章",
+  "lang": "ja",
+  "footer": "html-bookbinder で生成した自己完結 HTML。オフラインでも開けます。",
+
+  "output": {
+    "html": "dist/sample.html",
+    "printHtml": "dist/sample.print.html",
+    "pdf": "dist/sample.pdf"
+  },
+
+  "theme": {
+    "css": "${CLAUDE_PLUGIN_ROOT}/assets/themes/document.css",
+    "default": "auto",
+    "toggle": true
+  },
+
+  "content": {
+    "bodySelector": "main",
+    "scopeSvgStyles": true,
+    "rewriteLinks": true
+  },
+
+  "nav": {
+    "brand": "サンプル",
+    "coverId": "cover",
+    "auto": true
+  },
+
+  "pages": [
+    { "id": "cover", "nav": "表紙",
+      "html": "<h1>サンプルドキュメント</h1><p class=\"subtitle\">html-bookbinder の最小例。</p><p>この表紙は config に直接書いた本文（新規執筆モード）です。次の章は既存 HTML ファイルから取り込みます（製本モード）。<a href=\"#ch01\">第1章へ</a></p>" },
+
+    { "id": "ch01", "nav": "①導入", "source": "src/ch01-intro.html" },
+    { "id": "ch02", "nav": "②本論", "source": "src/ch02-main.html" },
+
+    { "id": "appendix", "nav": "付録",
+      "html": "<h1>付録</h1><div class=\"note\">注記ボックスの例。</div><figure class=\"fig\"><svg viewBox=\"0 0 200 60\"><style>.box{fill:#ffffff;stroke:#94a3b8}.lbl{fill:#27407f}</style><rect class=\"box\" x=\"1\" y=\"1\" width=\"198\" height=\"58\" rx=\"8\"/><text class=\"lbl\" x=\"16\" y=\"34\">図はインライン SVG で</text></svg><figcaption>図のキャプション</figcaption></figure><p><a href=\"#cover\">表紙へ戻る</a></p>" }
+  ],
+
+  "pdf": {
+    "format": "A4",
+    "printBackground": true,
+    "outline": true,
+    "tagged": true,
+    "preferCSSPageSize": true,
+    "chromePathEnv": "CHROME_PATH"
+  }
+}

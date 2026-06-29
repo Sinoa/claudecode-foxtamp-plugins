@@ -1,0 +1,131 @@
+// 共有組版コア（viewer HTML / print HTML 双方が使う・純粋ロジック）。
+//
+//   1) 各ページの本文を取り出す（source=既存HTMLから抽出 / html=インライン本文）
+//   2) 図ごとの SVG <style> をスコープ化（章をまたぐ短いクラス名 .s/.c… の衝突を根絶）
+//   3) 文書間リンク（foo.html → #id）を 1 ページ内アンカーへ書き換え
+//   4) <section class="chapter" id="..."> として連結
+//
+// build-book.mjs（参照実装）の一般化版。固定値はすべて config から受け取る。
+
+import { readFile } from 'node:fs/promises';
+
+// selector（タグ名: main/article/body/section 等）に一致する最初の要素の innerHTML を返す。
+// 0 個 → throw（ファイル名付き）、複数 → 先頭採用＋警告。
+export function extractBody(html, selector, label, warn) {
+  const tag = String(selector).trim().replace(/[^A-Za-z0-9]/g, '');
+  if (!tag) throw new Error(`bodySelector が不正です: "${selector}"`);
+
+  const opens = html.match(new RegExp(`<${tag}\\b[^>]*>`, 'gi'));
+  if (!opens) {
+    if (tag.toLowerCase() === 'body') return html; // 断片 HTML はそのまま本文扱い
+    throw new Error(`${label}: <${tag}> が見つかりません（content.bodySelector を見直してください）`);
+  }
+  if (opens.length > 1 && warn) {
+    warn(`${label}: <${tag}> が ${opens.length} 個あります。先頭のみ採用しました。`);
+  }
+  const m = html.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'i'));
+  if (!m) throw new Error(`${label}: <${tag}> の閉じタグが見つかりません`);
+  return m[1];
+}
+
+// フラットなルール列（@規則・ネストなし）を #scopeId 配下へ限定する。
+//   .s{…}   → #fig-… .s{…}
+//   text{…} → #fig-… text{…}
+// 戻り値 { css, ok }。@規則やネストを検出したら ok=false で原文を返す（誤爆回避）。
+export function scopeCss(css, scopeId) {
+  if (/@/.test(css)) return { css, ok: false };
+
+  let consumed = '';
+  const scoped = css.replace(/([^{}]+)\{([^{}]*)\}/g, (all, selectors, body) => {
+    consumed += all;
+    const s = selectors
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean)
+      .map((x) => `#${scopeId} ${x}`)
+      .join(', ');
+    return `${s}{${body.trim()}}`;
+  });
+  // フラット前提が崩れていれば（ネスト等で波括弧が残る）スコープ化しない。
+  const leftover = css.replace(/([^{}]+)\{([^{}]*)\}/g, '');
+  if (/[{}]/.test(leftover)) return { css, ok: false };
+
+  return { css: scoped, ok: true };
+}
+
+// section 内の各 <svg> に一意 id を付与し、その直下 <style> をスコープ化する。
+// 既に id を持つ svg はそれをスコープ id として流用（重複付与しない）。
+export function scopeSvgStyles(sectionHtml, sectionId, warn) {
+  let n = 0;
+  return sectionHtml.replace(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/gi, (all, attrs, inner) => {
+    n += 1;
+    const existingId = (attrs.match(/\bid\s*=\s*"([^"]+)"/) || [])[1];
+    const figId = existingId || `fig-${sectionId}-${n}`;
+    const openTag = existingId ? `<svg${attrs}>` : `<svg id="${figId}"${attrs}>`;
+
+    const scopedInner = inner.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (s, cssBody) => {
+      const { css, ok } = scopeCss(cssBody, figId);
+      if (!ok && warn) {
+        warn(`section "${sectionId}" の図 #${figId}: <style> に @規則/ネストを検出したためスコープ化をskip。` +
+          `章をまたぐクラス名衝突に注意（authoring-guide 参照）。`);
+      }
+      return `<style>${css}</style>`;
+    });
+    return `${openTag}${scopedInner}</svg>`;
+  });
+}
+
+// pages から「ソース basename / "<id>.html"（小文字） → #id」の対応表を作る。
+// 製本(source)はファイル名で、新規執筆(html)は "<id>.html" で相互リンクできる。
+export function buildLinkMap(pages) {
+  const map = new Map();
+  for (const p of pages) {
+    map.set(`${p.id}.html`.toLowerCase(), `#${p.id}`);
+  }
+  for (const p of pages) {
+    if (p.sourceName) map.set(p.sourceName.toLowerCase(), `#${p.id}`); // ファイル名は明示的なので優先
+  }
+  return map;
+}
+
+// 文書間リンク href="…/foo.html#x" を linkMap で #id に書き換える。
+// 絶対URL（http(s):// 等・プロトコル相対）は外部リンクとして対象外。
+// 相対 .html で map に無いものは温存（＋一度だけ警告）。
+export function rewriteLinks(html, linkMap, sectionId, warn) {
+  const warned = new Set();
+  return html.replace(/href="([^"]+?\.html)(#[^"]*)?"/gi, (all, path) => {
+    if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(path)) return all; // 絶対URL/プロトコル相対は触らない
+    const base = path.split(/[\\/]/).pop().toLowerCase();
+    const anchor = linkMap.get(base);
+    if (anchor) return `href="${anchor}"`;
+    if (warn && !warned.has(base)) {
+      warned.add(base);
+      warn(`section "${sectionId}": 文書間リンク "${path}" は対象ページに無いため温存しました（単一HTMLでは解決しない可能性）。`);
+    }
+    return all;
+  });
+}
+
+// 全ページを 1 本に連結する。戻り値 { css, sections, ids }。
+export async function assembleSections(config, warn) {
+  const css = await readFile(config.theme.css, 'utf8');
+  const linkMap = buildLinkMap(config.pages);
+
+  const sections = [];
+  const ids = [];
+  for (const page of config.pages) {
+    let body;
+    if (page.source) {
+      const html = await readFile(page.source, 'utf8');
+      body = extractBody(html, config.content.bodySelector, page.sourceName, warn);
+    } else {
+      body = page.html;
+    }
+    if (config.content.scopeSvgStyles) body = scopeSvgStyles(body, page.id, warn);
+    if (config.content.rewriteLinks) body = rewriteLinks(body, linkMap, page.id, warn);
+
+    sections.push(`<section class="chapter" id="${page.id}">\n${body}\n</section>`);
+    ids.push(page.id);
+  }
+  return { css, sections, ids };
+}

@@ -1,0 +1,16 @@
+{
+  "name": "html-bookbinder",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "自己完結した単一HTMLドキュメントの製本・組版ツール（HTML生成は依存ゼロ、PDFのみ任意で puppeteer-core を使用）",
+  "bin": {
+    "html-bookbinder": "scripts/build.mjs"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "optionalDependencies": {
+    "puppeteer-core": "^25.2.1"
+  }
+}

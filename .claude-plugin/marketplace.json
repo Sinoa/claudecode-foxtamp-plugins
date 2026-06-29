@@ -17,6 +17,11 @@
       "name": "novel-writing-assistant",
       "source": "./plugins/novel-writing-assistant",
       "description": "小説執筆支援プラグイン。キャラ設定・世界観・構成・執筆・整合性チェック・出版出力をサポート"
+    },
+    {
+      "name": "html-bookbinder",
+      "source": "./plugins/html-bookbinder",
+      "description": "複数HTMLの製本・長文の単一HTML組版。自己完結/ダーク対応/固定ナビ/章アンカー/任意PDF"
     }
   ]
 }

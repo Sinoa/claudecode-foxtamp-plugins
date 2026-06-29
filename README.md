@@ -8,6 +8,7 @@
 |-----------|-----------|------|
 | [confluence-plugin](./plugins/confluence-plugin/) | 1.0.0 | セルフホスト型 Confluence のページ取得・検索・探索 |
 | [novel-writing-assistant](./plugins/novel-writing-assistant/) | 1.0.0 | 小説執筆支援（キャラ設定・世界観・構成・執筆・整合性チェック・出版出力） |
+| [html-bookbinder](./plugins/html-bookbinder/) | 1.0.0 | 自己完結した単一HTMLドキュメントの製本・組版（複数HTMLの結合／長文の新規執筆・ダーク対応・任意PDF） |
 
 ## インストール
 
@@ -42,6 +43,7 @@ claude plugin marketplace add Sinoa/claudecode-foxtamp-plugins
 ```
 /plugin install confluence-plugin@foxtamp-plugins
 /plugin install novel-writing-assistant@foxtamp-plugins
+/plugin install html-bookbinder@foxtamp-plugins
 ```
 
 ターミナルから:
@@ -49,6 +51,7 @@ claude plugin marketplace add Sinoa/claudecode-foxtamp-plugins
 ```bash
 claude plugin install confluence-plugin@foxtamp-plugins
 claude plugin install novel-writing-assistant@foxtamp-plugins
+claude plugin install html-bookbinder@foxtamp-plugins
 ```
 
 または対話的 UI を使用:

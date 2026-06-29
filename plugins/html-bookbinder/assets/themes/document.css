@@ -1,0 +1,419 @@
+/* html-bookbinder 既定テーマ "document"
+   ------------------------------------------------------------------
+   汎用の長文ドキュメント向け。外部依存なし・オフラインで開ける。
+   色はすべて CSS 変数に逃がし、ダーク値を末尾でまとめて流し込む。
+
+   対応:
+     - ライト/ダーク（OS 追従 + data-theme による上書き）
+     - 固定ナビ（.topnav）/ テーマ切替ボタン（.theme-toggle）
+     - 汎用コンポーネント（.note/.warn/.tip/.card/.lead/figure.fig/.math/details.qa/table 等）
+     - 印刷 / PDF（@media print・@page）
+   著者向けの本文クラス規約は references/authoring-guide.md を参照。
+   ================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  --nav-height: 56px;          /* スクロール時に見出しが固定ナビ下へ隠れない量 */
+  --content-width: 940px;
+
+  --bg: #f6f7f9;
+  --fg: #1d2530;
+  --muted: #5d6772;
+  --card: #ffffff;
+  --border: #dfe3ea;
+  --accent: #3858b8;           /* テーマ色（藍） */
+  --accent-strong: #27407f;    /* 見出し・strong */
+  --accent-soft: #eaf0fb;
+
+  --code-bg: #eef1f6;
+  --code-fg: #324061;
+  --pre-bg: #15202b;           /* コードブロックは常時暗色（ライトでも） */
+  --pre-fg: #d8e2ec;
+  --pre-comment: #7fa0b8;
+  --pre-hl: #ffd479;
+
+  --note: #3858b8;  --note-bg: #eef2fb;
+  --warn: #b7791f;  --warn-bg: #fff8ec;
+  --tip:  #2f855a;  --tip-bg:  #edf9f1;
+
+  --nav-bg: #1f2a44;
+  --nav-fg: #ffffff;
+  --nav-link: #c6d2ea;
+
+  --heading2: #2a3340;
+  --th-bg: #eef1f6;  --th-fg: #2a3340;
+  --row-alt: #f8f9fb;
+  --math-bg: #f8f9fb;
+
+  /* 図解（埋め込み SVG）用。ライト値＝そのままの見た目。ダークで暗トーンへ写像。
+     著者は図の色をこれらの変数で指定するとダーク同化が効く（authoring-guide 参照）。 */
+  --fig-bg: #ffffff;     /* 図カード背景 */
+  --fig-box: #ffffff;    /* 白い箱 */
+  --fig-soft: #eef2fb;   /* 淡色箱（アクセント系） */
+  --fig-soft2: #f1f4f8;  /* 淡色箱（中立） */
+  --fig-faint: #f8f9fb;  /* 極淡箱 */
+  --fig-ink: #1d2530;    /* 図内の本文テキスト */
+  --fig-head: #27407f;   /* 図内の見出しテキスト */
+  --fig-sub: #5d6772;    /* 図内のサブ・グレー */
+  --fig-line: #94a3b8;   /* 主線 */
+  --fig-line2: #cbd5e0;  /* 補助線 */
+  --fig-line3: #e2e8f0;  /* 極薄線 */
+
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+    "Noto Sans JP", "Yu Gothic", Meiryo, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-height) + 24px); }
+
+body {
+  margin: 0;
+  font-family: var(--sans);
+  line-height: 1.85;
+  color: var(--fg);
+  background: var(--bg);
+  font-size: 15.5px;
+}
+
+/* ---- 固定ナビ ---- */
+.topnav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 9px 22px;
+  background: var(--nav-bg);
+  color: var(--nav-fg);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+.topnav .brand {
+  font-weight: 700;
+  color: var(--nav-fg);
+  text-decoration: none;
+  margin-right: 8px;
+  letter-spacing: .02em;
+}
+.topnav .navlinks { display: flex; flex-wrap: wrap; gap: 2px 3px; }
+.topnav a {
+  color: var(--nav-link);
+  text-decoration: none;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.topnav a:hover { background: rgba(255, 255, 255, .14); color: var(--nav-fg); }
+.topnav a.active { background: var(--accent); color: #fff; }
+
+/* テーマ切替ボタン（theme.js が実行時に .topnav へ注入する） */
+.theme-toggle {
+  margin-left: auto;
+  background: rgba(255, 255, 255, .14);
+  color: var(--nav-fg);
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.theme-toggle:hover { background: rgba(255, 255, 255, .24); }
+
+/* 固定ナビ下に見出し・章頭が隠れないようアンカー位置を下げる */
+section.chapter, h1, h2, h3, h4 { scroll-margin-top: var(--nav-height); }
+
+/* ---- レイアウト ---- */
+main {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 28px 22px 64px;
+}
+
+section.chapter { margin: 0 0 8px; }
+
+h1 { font-size: 29px; margin: 10px 0 6px; color: var(--accent-strong); line-height: 1.3; }
+.subtitle { color: var(--muted); margin: 0 0 22px; font-size: 16px; }
+
+h2 {
+  font-size: 21px;
+  margin: 40px 0 14px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--border);
+  color: var(--accent-strong);
+}
+h3 { font-size: 17.5px; margin: 24px 0 8px; color: var(--heading2); }
+h4 { font-size: 15px; margin: 16px 0 6px; color: var(--accent-strong); }
+
+a { color: var(--accent); }
+p { margin: 11px 0; }
+strong { color: var(--accent-strong); }
+hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+
+/* ---- コード ---- */
+code {
+  font-family: var(--mono);
+  background: var(--code-bg);
+  color: var(--code-fg);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+pre {
+  background: var(--pre-bg);
+  color: var(--pre-fg);
+  padding: 14px 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+pre code { background: none; color: inherit; padding: 0; font-size: 12.5px; }
+pre .cm { color: var(--pre-comment); }   /* コメント */
+pre .hl { color: var(--pre-hl); }        /* 強調 */
+
+/* ---- 数式（簡易・等幅） ---- */
+.math {
+  background: var(--math-bg);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  padding: 10px 16px;
+  margin: 12px 0;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  color: var(--accent-strong);
+  overflow-x: auto;
+  white-space: pre;
+  line-height: 1.7;
+}
+
+/* ---- 注記ボックス ---- */
+.note, .warn, .tip {
+  border-left: 4px solid var(--note);
+  background: var(--note-bg);
+  padding: 10px 14px;
+  border-radius: 0 8px 8px 0;
+  margin: 14px 0;
+  font-size: 14.5px;
+}
+.warn { border-left-color: var(--warn); background: var(--warn-bg); }
+.tip  { border-left-color: var(--tip);  background: var(--tip-bg); }
+
+/* ---- カード / リード ---- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin: 16px 0;
+  box-shadow: 0 1px 3px rgba(20, 30, 50, .04);
+}
+.lead {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  padding: 14px 18px;
+  margin: 18px 0;
+}
+.muted { color: var(--muted); }
+
+/* ---- 確認問題 / 折りたたみ（details で答えを隠す） ---- */
+details.qa {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  padding: 8px 14px;
+  margin: 10px 0;
+}
+details.qa summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent-strong);
+  list-style: none;
+}
+details.qa summary::before { content: "❓ "; }
+details.qa[open] summary::before { content: "✅ "; }
+details.qa summary::-webkit-details-marker { display: none; }
+details.qa .ans { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 14.5px; }
+
+/* ---- 表 ---- */
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
+th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: var(--th-bg); color: var(--th-fg); }
+tbody tr:nth-child(even) { background: var(--row-alt); }
+
+/* ---- リスト ---- */
+ul, ol { margin: 8px 0; padding-left: 24px; }
+li { margin: 5px 0; }
+blockquote {
+  margin: 14px 0;
+  padding: 6px 16px;
+  border-left: 4px solid var(--border);
+  color: var(--muted);
+}
+
+/* ---- フッタ ---- */
+footer {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 22px 22px 50px;
+  color: var(--muted);
+  font-size: 13px;
+  border-top: 1px solid var(--border);
+}
+
+/* ---- 図解（埋め込み SVG） ---- */
+figure.fig { margin: 22px 0; }
+figure.fig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(20, 30, 50, .04);
+}
+figure.fig figcaption {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.6;
+}
+.fig svg text { font-family: var(--sans); }
+
+/* ---- SVG 図解のダーク同化（属性セレクタで元色→変数へ写像） ----
+   インライン属性 fill=/stroke= のみが対象。SVG 内 <style> のクラスは
+   build.mjs が図ごとに #fig-... へスコープ化するので衝突しない。
+   変数はライトでは元色に解決されるため、ライト時の見た目は変わらない（恒等写像）。
+   ここでは「白＋中立グレー」の汎用色だけを写像する。彩度の高いアクセント色は
+   中明度なら暗背景でも視認できるので据え置く。著者が独自色を使う場合は
+   var(--fig-*) で指定するとダークに追従する（authoring-guide 参照）。 */
+.fig svg [fill="#ffffff"], .fig svg [fill="#fff"], .fig svg [fill="white"] { fill: var(--fig-box); }
+.fig svg [fill="#f8f9fb"], .fig svg [fill="#f8fafc"], .fig svg [fill="#f9fafb"] { fill: var(--fig-faint); }
+.fig svg [fill="#f1f5f9"], .fig svg [fill="#eef2f7"], .fig svg [fill="#f3f4f6"] { fill: var(--fig-soft2); }
+.fig svg [fill="#eaf0fb"], .fig svg [fill="#eef2fb"], .fig svg [fill="#e8f0fe"] { fill: var(--fig-soft); }
+.fig svg [fill="#1d2530"], .fig svg [fill="#1f2937"], .fig svg [fill="#111827"] { fill: var(--fig-ink); }
+.fig svg [fill="#27407f"], .fig svg [fill="#1e3a8a"] { fill: var(--fig-head); }
+.fig svg [fill="#5d6772"], .fig svg [fill="#475569"], .fig svg [fill="#64748b"] { fill: var(--fig-sub); }
+.fig svg [stroke="#94a3b8"], .fig svg [stroke="#9ca3af"] { stroke: var(--fig-line); }
+.fig svg [stroke="#cbd5e0"], .fig svg [stroke="#cbd5e1"], .fig svg [stroke="#d1d5db"] { stroke: var(--fig-line2); }
+.fig svg [stroke="#e2e8f0"], .fig svg [stroke="#e5e7eb"] { stroke: var(--fig-line3); }
+
+@media (max-width: 640px) {
+  main { padding: 22px 16px 50px; }
+  .topnav { padding: 8px 14px; }
+}
+
+/* ====== ダークテーマ ======
+   OS 追従（土台）とトグル（上書き）を両立。コードブロックは元から暗色なので据え置き。
+   メディアクエリ境界をまたぐため、同じダーク値を 2 セレクタに重複記述する。 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141b;
+    --fg: #d6deea;
+    --muted: #93a0b3;
+    --card: #161d27;
+    --border: #2a3441;
+    --accent: #6f9bff;
+    --accent-strong: #a8c2ff;
+    --accent-soft: #182236;
+    --code-bg: #1a222e;
+    --code-fg: #cdd9ea;
+    --pre-bg: #0c131b;
+    --pre-fg: #d2dce8;
+    --note: #6f9bff;  --note-bg: #16203a;
+    --warn: #e0b357;  --warn-bg: #2c2616;
+    --tip:  #5fb37e;  --tip-bg:  #15271d;
+    --nav-bg: #131a2a;
+    --nav-fg: #ffffff;
+    --nav-link: #b7c6e6;
+    --heading2: #c2cedd;
+    --th-bg: #1a222e;  --th-fg: #c2cedd;
+    --row-alt: #131922;
+    --math-bg: #141b24;
+    --fig-bg: #18212c;
+    --fig-box: #1d2735;
+    --fig-soft: #1b2740;
+    --fig-soft2: #222c39;
+    --fig-faint: #161d27;
+    --fig-ink: #d6deea;
+    --fig-head: #a8c2ff;
+    --fig-sub: #93a0b3;
+    --fig-line: #5f6e7e;
+    --fig-line2: #46535f;
+    --fig-line3: #36414c;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141b;
+  --fg: #d6deea;
+  --muted: #93a0b3;
+  --card: #161d27;
+  --border: #2a3441;
+  --accent: #6f9bff;
+  --accent-strong: #a8c2ff;
+  --accent-soft: #182236;
+  --code-bg: #1a222e;
+  --code-fg: #cdd9ea;
+  --pre-bg: #0c131b;
+  --pre-fg: #d2dce8;
+  --note: #6f9bff;  --note-bg: #16203a;
+  --warn: #e0b357;  --warn-bg: #2c2616;
+  --tip:  #5fb37e;  --tip-bg:  #15271d;
+  --nav-bg: #131a2a;
+  --nav-fg: #ffffff;
+  --nav-link: #b7c6e6;
+  --heading2: #c2cedd;
+  --th-bg: #1a222e;  --th-fg: #c2cedd;
+  --row-alt: #131922;
+  --math-bg: #141b24;
+  --fig-bg: #18212c;
+  --fig-box: #1d2735;
+  --fig-soft: #1b2740;
+  --fig-soft2: #222c39;
+  --fig-faint: #161d27;
+  --fig-ink: #d6deea;
+  --fig-head: #a8c2ff;
+  --fig-sub: #93a0b3;
+  --fig-line: #5f6e7e;
+  --fig-line2: #46535f;
+  --fig-line3: #36414c;
+}
+
+/* ====== 印刷 / PDF（画面表示には一切影響しない・print メディアのみ） ======
+   build.mjs が生成する print 用 HTML（data-theme="light" 固定・画面クロムなし）を
+   この規則で PDF 化する。個別 HTML をブラウザから直接印刷した場合にも効く。 */
+@media print {
+  /* 地色は純白に（淡色地を避け余白と馴染ませる。他のライト変数は据え置き） */
+  :root { --bg: #ffffff; }
+
+  /* 背景・塗りを必ず印字する（最重要）。これが無いと暗色 pre が「白地に明色文字」で
+     判読不能になり、図カード背景・色箱・表の縞も消える。 */
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* 画面専用クロムは隠す */
+  .topnav, .theme-toggle, footer { display: none !important; }
+
+  /* 章は新ページ起こし（ただし先頭の前に空白ページを作らない） */
+  section.chapter { break-before: page; }
+  section.chapter:first-of-type { break-before: auto; }
+
+  /* 図・コード・各種ボックス・表を途中で分断しない */
+  figure.fig, pre, .math, .card, .note, .warn, .tip, details.qa, table, .lead { break-inside: avoid; }
+  h1, h2, h3, h4 { break-after: avoid; }   /* 見出しだけ取り残さない */
+
+  /* 画面用の中央寄せ幅を解除し、紙面は @page の余白に委ねる */
+  main { max-width: none; margin: 0; padding: 0; }
+
+  /* 紙幅対策: 等幅ブロックを少し縮小し、長い行は折り返す */
+  pre, .math { font-size: 10.5px; }
+  pre code { white-space: pre-wrap; word-break: break-word; }
+}
+
+@page { size: A4; margin: 16mm 14mm 18mm; }
