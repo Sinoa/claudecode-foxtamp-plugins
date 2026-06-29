@@ -58,9 +58,11 @@ export function extractBody(html, selector, label, warn) {
 export function scopeCss(css, scopeId) {
   if (/@/.test(css)) return { css, ok: false };
 
-  let consumed = '';
-  const scoped = css.replace(/([^{}]+)\{([^{}]*)\}/g, (all, selectors, body) => {
-    consumed += all;
+  let between = '';   // マッチ外（ルール間）の文字。フラット前提なら波括弧を含まない。
+  let prevEnd = 0;
+  const scoped = css.replace(/([^{}]+)\{([^{}]*)\}/g, (all, selectors, body, offset) => {
+    between += css.slice(prevEnd, offset);
+    prevEnd = offset + all.length;
     const s = selectors
       .split(',')
       .map((x) => x.trim())
@@ -69,9 +71,9 @@ export function scopeCss(css, scopeId) {
       .join(', ');
     return `${s}{${body.trim()}}`;
   });
-  // フラット前提が崩れていれば（ネスト等で波括弧が残る）スコープ化しない。
-  const leftover = css.replace(/([^{}]+)\{([^{}]*)\}/g, '');
-  if (/[{}]/.test(leftover)) return { css, ok: false };
+  between += css.slice(prevEnd);
+  // フラット前提が崩れていれば（ネスト等で波括弧が残る）スコープ化しない（1パスで判定）。
+  if (/[{}]/.test(between)) return { css, ok: false };
 
   return { css: scoped, ok: true };
 }

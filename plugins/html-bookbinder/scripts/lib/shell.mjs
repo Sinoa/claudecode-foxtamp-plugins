@@ -26,6 +26,24 @@ export function renderNav({ brand, coverId, items }) {
 </nav>`;
 }
 
+// viewer / print 共通の自己完結ドキュメント骨格。差分（html属性・head追加・body中身）だけ受け取る。
+function renderDoc({ lang, htmlAttr = '', headTop = '', title, headAfterTitle = '', css, bodyInner }) {
+  return `<!DOCTYPE html>
+<html lang="${escAttr(lang)}"${htmlAttr}>
+<head>
+<meta charset="utf-8">${headTop}
+<title>${escHtml(title)}</title>${headAfterTitle}
+<style>
+${css}
+</style>
+</head>
+<body>
+${bodyInner}
+</body>
+</html>
+`;
+}
+
 // 閲覧用の自己完結 HTML。
 //   themeDefault: "auto" → data-theme 固定せず、保存テーマ/OS 設定に追従
 //                 "light"/"dark" → 初期値はその値で固定。ただしトグル有効時は保存値で上書き
@@ -41,43 +59,25 @@ export function renderViewerHtml({ title, lang, css, themeJs, navHtml, sectionsH
   const toggleScript = toggle ? `\n<script>\n${guardScript(themeJs)}\n</script>` : '';
   const footerHtml = footer ? `\n<footer>\n  ${escHtml(footer)}\n</footer>` : '';
 
-  return `<!DOCTYPE html>
-<html lang="${escAttr(lang)}"${htmlAttr}>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escHtml(title)}</title>${restore}
-<style>
-${css}
-</style>
-</head>
-<body>
-${navHtml}
-<main>
-${sectionsHtml}
-</main>${footerHtml}${toggleScript}
-</body>
-</html>
-`;
+  return renderDoc({
+    lang,
+    htmlAttr,
+    headTop: '\n<meta name="viewport" content="width=device-width, initial-scale=1">',
+    title,
+    headAfterTitle: restore,
+    css,
+    bodyInner: `${navHtml}\n<main>\n${sectionsHtml}\n</main>${footerHtml}${toggleScript}`,
+  });
 }
 
 // PDF 用の自己完結 HTML。data-theme="light" 固定・localStorage 非参照・画面クロムなし
 // （暗色が紙へ焼き付かない／@media print と組み合わせて整版）。
 export function renderPrintHtml({ title, lang, css, sectionsHtml }) {
-  return `<!DOCTYPE html>
-<html lang="${escAttr(lang)}" data-theme="light">
-<head>
-<meta charset="utf-8">
-<title>${escHtml(title)}</title>
-<style>
-${css}
-</style>
-</head>
-<body>
-<main>
-${sectionsHtml}
-</main>
-</body>
-</html>
-`;
+  return renderDoc({
+    lang,
+    htmlAttr: ' data-theme="light"',
+    title,
+    css,
+    bodyInner: `<main>\n${sectionsHtml}\n</main>`,
+  });
 }

@@ -1,7 +1,7 @@
 /* html-bookbinder 既定テーマ "document"
    ------------------------------------------------------------------
    汎用の長文ドキュメント向け。外部依存なし・オフラインで開ける。
-   色はすべて CSS 変数に逃がし、ダーク値を末尾でまとめて流し込む。
+   色はすべて CSS 変数に逃がし、ライト/ダークを light-dark() で1か所に集約する。
 
    対応:
      - ライト/ダーク（OS 追従 + data-theme による上書き）
@@ -12,53 +12,55 @@
    ================================================================== */
 
 :root {
+  /* OS のカラースキームに追従（既定）。data-theme 指定時は下の color-scheme 規則で固定する。
+     色は light-dark(ライト, ダーク) で1か所に集約（ダーク値の重複なし）。 */
   color-scheme: light dark;
 
   --nav-height: 56px;          /* スクロール時に見出しが固定ナビ下へ隠れない量 */
   --content-width: 940px;
 
-  --bg: #f6f7f9;
-  --fg: #1d2530;
-  --muted: #5d6772;
-  --card: #ffffff;
-  --border: #dfe3ea;
-  --accent: #3858b8;           /* テーマ色（藍） */
-  --accent-strong: #27407f;    /* 見出し・strong */
-  --accent-soft: #eaf0fb;
+  --bg: light-dark(#f6f7f9, #0f141b);
+  --fg: light-dark(#1d2530, #d6deea);
+  --muted: light-dark(#5d6772, #93a0b3);
+  --card: light-dark(#ffffff, #161d27);
+  --border: light-dark(#dfe3ea, #2a3441);
+  --accent: light-dark(#3858b8, #6f9bff);          /* テーマ色（藍 / ダークは明藍） */
+  --accent-strong: light-dark(#27407f, #a8c2ff);   /* 見出し・strong */
+  --accent-soft: light-dark(#eaf0fb, #182236);
 
-  --code-bg: #eef1f6;
-  --code-fg: #324061;
-  --pre-bg: #15202b;           /* コードブロックは常時暗色（ライトでも） */
-  --pre-fg: #d8e2ec;
+  --code-bg: light-dark(#eef1f6, #1a222e);
+  --code-fg: light-dark(#324061, #cdd9ea);
+  --pre-bg: light-dark(#15202b, #0c131b);          /* コードブロックは常時暗色 */
+  --pre-fg: light-dark(#d8e2ec, #d2dce8);
   --pre-comment: #7fa0b8;
   --pre-hl: #ffd479;
 
-  --note: #3858b8;  --note-bg: #eef2fb;
-  --warn: #b7791f;  --warn-bg: #fff8ec;
-  --tip:  #2f855a;  --tip-bg:  #edf9f1;
+  --note: light-dark(#3858b8, #6f9bff);  --note-bg: light-dark(#eef2fb, #16203a);
+  --warn: light-dark(#b7791f, #e0b357);  --warn-bg: light-dark(#fff8ec, #2c2616);
+  --tip:  light-dark(#2f855a, #5fb37e);  --tip-bg:  light-dark(#edf9f1, #15271d);
 
-  --nav-bg: #1f2a44;
+  --nav-bg: light-dark(#1f2a44, #131a2a);
   --nav-fg: #ffffff;
-  --nav-link: #c6d2ea;
+  --nav-link: light-dark(#c6d2ea, #b7c6e6);
 
-  --heading2: #2a3340;
-  --th-bg: #eef1f6;  --th-fg: #2a3340;
-  --row-alt: #f8f9fb;
-  --math-bg: #f8f9fb;
+  --heading2: light-dark(#2a3340, #c2cedd);
+  --th-bg: light-dark(#eef1f6, #1a222e);  --th-fg: light-dark(#2a3340, #c2cedd);
+  --row-alt: light-dark(#f8f9fb, #131922);
+  --math-bg: light-dark(#f8f9fb, #141b24);
 
-  /* 図解（埋め込み SVG）用。ライト値＝そのままの見た目。ダークで暗トーンへ写像。
+  /* 図解（埋め込み SVG）用。ライト=元の見た目、ダーク=暗トーン。
      著者は図の色をこれらの変数で指定するとダーク同化が効く（authoring-guide 参照）。 */
-  --fig-bg: #ffffff;     /* 図カード背景 */
-  --fig-box: #ffffff;    /* 白い箱 */
-  --fig-soft: #eef2fb;   /* 淡色箱（アクセント系） */
-  --fig-soft2: #f1f4f8;  /* 淡色箱（中立） */
-  --fig-faint: #f8f9fb;  /* 極淡箱 */
-  --fig-ink: #1d2530;    /* 図内の本文テキスト */
-  --fig-head: #27407f;   /* 図内の見出しテキスト */
-  --fig-sub: #5d6772;    /* 図内のサブ・グレー */
-  --fig-line: #94a3b8;   /* 主線 */
-  --fig-line2: #cbd5e0;  /* 補助線 */
-  --fig-line3: #e2e8f0;  /* 極薄線 */
+  --fig-bg: light-dark(#ffffff, #18212c);    /* 図カード背景 */
+  --fig-box: light-dark(#ffffff, #1d2735);   /* 白い箱 */
+  --fig-soft: light-dark(#eef2fb, #1b2740);  /* 淡色箱（アクセント系） */
+  --fig-soft2: light-dark(#f1f4f8, #222c39); /* 淡色箱（中立） */
+  --fig-faint: light-dark(#f8f9fb, #161d27); /* 極淡箱 */
+  --fig-ink: light-dark(#1d2530, #d6deea);   /* 図内の本文テキスト */
+  --fig-head: light-dark(#27407f, #a8c2ff);  /* 図内の見出しテキスト */
+  --fig-sub: light-dark(#5d6772, #93a0b3);   /* 図内のサブ・グレー */
+  --fig-line: light-dark(#94a3b8, #5f6e7e);  /* 主線 */
+  --fig-line2: light-dark(#cbd5e0, #46535f); /* 補助線 */
+  --fig-line3: light-dark(#e2e8f0, #36414c); /* 極薄線 */
 
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
@@ -310,88 +312,19 @@ figure.fig figcaption {
   .topnav { padding: 8px 14px; }
 }
 
-/* ====== ダークテーマ ======
-   OS 追従（土台）とトグル（上書き）を両立。コードブロックは元から暗色なので据え置き。
-   メディアクエリ境界をまたぐため、同じダーク値を 2 セレクタに重複記述する。 */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0f141b;
-    --fg: #d6deea;
-    --muted: #93a0b3;
-    --card: #161d27;
-    --border: #2a3441;
-    --accent: #6f9bff;
-    --accent-strong: #a8c2ff;
-    --accent-soft: #182236;
-    --code-bg: #1a222e;
-    --code-fg: #cdd9ea;
-    --pre-bg: #0c131b;
-    --pre-fg: #d2dce8;
-    --note: #6f9bff;  --note-bg: #16203a;
-    --warn: #e0b357;  --warn-bg: #2c2616;
-    --tip:  #5fb37e;  --tip-bg:  #15271d;
-    --nav-bg: #131a2a;
-    --nav-fg: #ffffff;
-    --nav-link: #b7c6e6;
-    --heading2: #c2cedd;
-    --th-bg: #1a222e;  --th-fg: #c2cedd;
-    --row-alt: #131922;
-    --math-bg: #141b24;
-    --fig-bg: #18212c;
-    --fig-box: #1d2735;
-    --fig-soft: #1b2740;
-    --fig-soft2: #222c39;
-    --fig-faint: #161d27;
-    --fig-ink: #d6deea;
-    --fig-head: #a8c2ff;
-    --fig-sub: #93a0b3;
-    --fig-line: #5f6e7e;
-    --fig-line2: #46535f;
-    --fig-line3: #36414c;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0f141b;
-  --fg: #d6deea;
-  --muted: #93a0b3;
-  --card: #161d27;
-  --border: #2a3441;
-  --accent: #6f9bff;
-  --accent-strong: #a8c2ff;
-  --accent-soft: #182236;
-  --code-bg: #1a222e;
-  --code-fg: #cdd9ea;
-  --pre-bg: #0c131b;
-  --pre-fg: #d2dce8;
-  --note: #6f9bff;  --note-bg: #16203a;
-  --warn: #e0b357;  --warn-bg: #2c2616;
-  --tip:  #5fb37e;  --tip-bg:  #15271d;
-  --nav-bg: #131a2a;
-  --nav-fg: #ffffff;
-  --nav-link: #b7c6e6;
-  --heading2: #c2cedd;
-  --th-bg: #1a222e;  --th-fg: #c2cedd;
-  --row-alt: #131922;
-  --math-bg: #141b24;
-  --fig-bg: #18212c;
-  --fig-box: #1d2735;
-  --fig-soft: #1b2740;
-  --fig-soft2: #222c39;
-  --fig-faint: #161d27;
-  --fig-ink: #d6deea;
-  --fig-head: #a8c2ff;
-  --fig-sub: #93a0b3;
-  --fig-line: #5f6e7e;
-  --fig-line2: #46535f;
-  --fig-line3: #36414c;
-}
+/* ====== テーマ切替（OS 追従 + data-theme 上書き） ======
+   color-scheme を切り替えるだけで、上の light-dark() が一斉にライト/ダークへ解決される。
+   data-theme 無し → :root の `light dark` で OS 追従。theme.js が data-theme を付けて固定上書き。 */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
 
 /* ====== 印刷 / PDF（画面表示には一切影響しない・print メディアのみ） ======
    build.mjs が生成する print 用 HTML（data-theme="light" 固定・画面クロムなし）を
    この規則で PDF 化する。個別 HTML をブラウザから直接印刷した場合にも効く。 */
 @media print {
-  /* 地色は純白に（淡色地を避け余白と馴染ませる。他のライト変数は据え置き） */
-  :root { --bg: #ffffff; }
+  /* 地色は純白に。color-scheme も light に固定し、ビューアをダークのまま印刷しても
+     light-dark() がライト値で解決される（暗色の紙焼き付き防止）。 */
+  :root { color-scheme: light; --bg: #ffffff; }
 
   /* 背景・塗りを必ず印字する（最重要）。これが無いと暗色 pre が「白地に明色文字」で
      判読不能になり、図カード背景・色箱・表の縞も消える。 */
