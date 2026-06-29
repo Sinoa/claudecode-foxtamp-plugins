@@ -11,21 +11,44 @@ import { readFile } from 'node:fs/promises';
 
 // selector（タグ名: main/article/body/section 等）に一致する最初の要素の innerHTML を返す。
 // 0 個 → throw（ファイル名付き）、複数 → 先頭採用＋警告。
+// 同名タグのネストに深さ計数で対応し、コメント内のタグ（<!-- <main>… -->）は誤検出しない。
 export function extractBody(html, selector, label, warn) {
   const tag = String(selector).trim().replace(/[^A-Za-z0-9]/g, '');
   if (!tag) throw new Error(`bodySelector が不正です: "${selector}"`);
 
-  const opens = html.match(new RegExp(`<${tag}\\b[^>]*>`, 'gi'));
-  if (!opens) {
+  // コメントを同じ長さの空白で伏せた走査用コピー（index は原文と一致）。
+  // 検出はこのコピーで行い、抽出は原文から行うので本文中の実コメントは保持される。
+  const scan = html.replace(/<!--[\s\S]*?-->/g, (m) => ' '.repeat(m.length));
+
+  const tokenRe = new RegExp(`<(/)?${tag}\\b[^>]*>`, 'gi');
+  let m;
+  let depth = 0;
+  let openEnd = -1;     // 先頭要素の開始タグ直後（innerHTML 開始）
+  let closeStart = -1;  // 先頭要素の閉じタグ開始（innerHTML 終端）
+  let topLevelCount = 0;
+  while ((m = tokenRe.exec(scan))) {
+    const isClose = !!m[1];
+    if (!isClose) {
+      if (depth === 0) {
+        topLevelCount += 1;
+        if (openEnd === -1) openEnd = tokenRe.lastIndex;
+      }
+      depth += 1;
+    } else if (depth > 0) {
+      depth -= 1;
+      if (depth === 0 && closeStart === -1) closeStart = m.index;
+    }
+  }
+
+  if (openEnd === -1) {
     if (tag.toLowerCase() === 'body') return html; // 断片 HTML はそのまま本文扱い
     throw new Error(`${label}: <${tag}> が見つかりません（content.bodySelector を見直してください）`);
   }
-  if (opens.length > 1 && warn) {
-    warn(`${label}: <${tag}> が ${opens.length} 個あります。先頭のみ採用しました。`);
+  if (closeStart === -1) throw new Error(`${label}: <${tag}> の閉じタグが見つかりません`);
+  if (topLevelCount > 1 && warn) {
+    warn(`${label}: <${tag}> が ${topLevelCount} 個あります。先頭のみ採用しました。`);
   }
-  const m = html.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'i'));
-  if (!m) throw new Error(`${label}: <${tag}> の閉じタグが見つかりません`);
-  return m[1];
+  return html.slice(openEnd, closeStart);
 }
 
 // フラットなルール列（@規則・ネストなし）を #scopeId 配下へ限定する。
@@ -93,11 +116,12 @@ export function buildLinkMap(pages) {
 // 相対 .html で map に無いものは温存（＋一度だけ警告）。
 export function rewriteLinks(html, linkMap, sectionId, warn) {
   const warned = new Set();
-  return html.replace(/href="([^"]+?\.html)(#[^"]*)?"/gi, (all, path) => {
+  // 二重引用符・単一引用符のどちらの href も対象（\1 で開始引用符を一致させる）。
+  return html.replace(/href=(["'])([^"']+?\.html)(#[^"']*)?\1/gi, (all, q, path) => {
     if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(path)) return all; // 絶対URL/プロトコル相対は触らない
     const base = path.split(/[\\/]/).pop().toLowerCase();
     const anchor = linkMap.get(base);
-    if (anchor) return `href="${anchor}"`;
+    if (anchor) return `href=${q}${anchor}${q}`;
     if (warn && !warned.has(base)) {
       warned.add(base);
       warn(`section "${sectionId}": 文書間リンク "${path}" は対象ページに無いため温存しました（単一HTMLでは解決しない可能性）。`);

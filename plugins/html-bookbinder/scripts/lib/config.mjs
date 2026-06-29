@@ -25,6 +25,9 @@ function deriveSibling(htmlPath, ext) {
   return htmlPath.replace(/\.html?$/i, '') + ext;
 }
 
+// セクション/ナビ id の許容形式（英字始まり・英数/-/_）。HTML アンカーや属性に安全に埋め込める。
+const ID_RE = /^[A-Za-z][\w-]*$/;
+
 // config を読み込み、正規化済みオブジェクトを返す。
 //   戻り値: { ...normalizedConfig, baseDir }
 export async function loadConfig(configPath, pluginRoot) {
@@ -48,7 +51,7 @@ export async function loadConfig(configPath, pluginRoot) {
     if (!id || typeof id !== 'string') {
       throw new Error(`pages[${i}] に文字列の id が必要です。`);
     }
-    if (!/^[A-Za-z][\w-]*$/.test(id)) {
+    if (!ID_RE.test(id)) {
       throw new Error(`pages[${i}] の id "${id}" が不正です（英字始まり・英数/-/_ のみ）。`);
     }
     if (seen.has(id)) throw new Error(`pages の id が重複しています: "${id}"`);
@@ -100,12 +103,31 @@ export async function loadConfig(configPath, pluginRoot) {
   };
 
   // ---- nav 既定値 ----
-  const navItems = pages.filter((p) => p.nav).map((p) => ({ id: p.id, label: p.nav }));
+  const navAuto = raw.nav?.auto ?? true;
+  const coverId = raw.nav?.coverId ?? pages[0].id;
+  if (raw.nav?.coverId !== undefined && !ID_RE.test(coverId)) {
+    throw new Error(`nav.coverId "${coverId}" が不正です（英字始まり・英数/-/_ のみ）。`);
+  }
+  // nav.items の明示指定が最優先。無ければ auto のとき pages の nav からリンクを自動生成、
+  // auto:false なら章リンクなし（ブランドのみ）。
+  let navItems;
+  if (Array.isArray(raw.nav?.items)) {
+    navItems = raw.nav.items.map((it, i) => {
+      if (!it || !ID_RE.test(it.id ?? '')) {
+        throw new Error(`nav.items[${i}] の id が不正です（英字始まり・英数/-/_ のみ）。`);
+      }
+      return { id: it.id, label: typeof it.label === 'string' ? it.label : it.id };
+    });
+  } else if (navAuto) {
+    navItems = pages.filter((p) => p.nav).map((p) => ({ id: p.id, label: p.nav }));
+  } else {
+    navItems = [];
+  }
   const nav = {
-    auto: raw.nav?.auto ?? true,
+    auto: navAuto,
     brand: raw.nav?.brand ?? raw.title ?? 'Document',
-    coverId: raw.nav?.coverId ?? pages[0].id,
-    items: Array.isArray(raw.nav?.items) ? raw.nav.items : navItems,
+    coverId,
+    items: navItems,
   };
 
   // ---- pdf 既定値 ----

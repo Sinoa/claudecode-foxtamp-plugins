@@ -14,10 +14,11 @@ function escHtml(s) {
 }
 
 // 固定ナビ HTML。items が空ならブランドのみ。
+// id は config 側で検証済みだが、属性に埋め込むので念のため escAttr で多重防御する。
 export function renderNav({ brand, coverId, items }) {
-  const brandHref = coverId ? `#${coverId}` : '#';
+  const brandHref = coverId ? `#${escAttr(coverId)}` : '#';
   const links = (items || [])
-    .map((it) => `      <a href="#${it.id}">${escHtml(it.label)}</a>`)
+    .map((it) => `      <a href="#${escAttr(it.id)}">${escHtml(it.label)}</a>`)
     .join('\n');
   const navlinks = links ? `\n    <div class="navlinks">\n${links}\n    </div>` : '';
   return `<nav class="topnav">
@@ -26,13 +27,15 @@ export function renderNav({ brand, coverId, items }) {
 }
 
 // 閲覧用の自己完結 HTML。
-//   themeDefault: "auto" → data-theme 固定せず、保存テーマ/OS 設定に追従（ちらつき防止スクリプト付き）
-//                 "light"/"dark" → その値を固定
+//   themeDefault: "auto" → data-theme 固定せず、保存テーマ/OS 設定に追従
+//                 "light"/"dark" → 初期値はその値で固定。ただしトグル有効時は保存値で上書き
 //   toggle:      true → theme.js をインライン化（右上に切替ボタン）
 export function renderViewerHtml({ title, lang, css, themeJs, navHtml, sectionsHtml, footer, themeDefault, toggle }) {
   const auto = themeDefault === 'auto';
   const htmlAttr = auto ? '' : ` data-theme="${escAttr(themeDefault)}"`;
-  const flicker = auto
+  // 保存テーマの復元スクリプト。auto（OS追従＋保存復元）か、トグル有効（手動切替を次回も維持）なら出す。
+  // 固定 light/dark でもトグルが有効なら、初期の data-theme を保存値で上書きして永続を効かせる。
+  const restore = (auto || toggle)
     ? `\n<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>`
     : '';
   const toggleScript = toggle ? `\n<script>\n${guardScript(themeJs)}\n</script>` : '';
@@ -43,7 +46,7 @@ export function renderViewerHtml({ title, lang, css, themeJs, navHtml, sectionsH
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escHtml(title)}</title>${flicker}
+<title>${escHtml(title)}</title>${restore}
 <style>
 ${css}
 </style>
