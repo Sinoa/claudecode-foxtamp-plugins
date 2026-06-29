@@ -76,26 +76,63 @@ export function scopeCss(css, scopeId) {
   return { css: scoped, ok: true };
 }
 
-// section 内の各 <svg> に一意 id を付与し、その直下 <style> をスコープ化する。
-// 既に id を持つ svg はそれをスコープ id として流用（重複付与しない）。
-export function scopeSvgStyles(sectionHtml, sectionId, warn) {
-  let n = 0;
-  return sectionHtml.replace(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/gi, (all, attrs, inner) => {
-    n += 1;
-    const existingId = (attrs.match(/\bid\s*=\s*"([^"]+)"/) || [])[1];
-    const figId = existingId || `fig-${sectionId}-${n}`;
-    const openTag = existingId ? `<svg${attrs}>` : `<svg id="${figId}"${attrs}>`;
+// 開始タグ属性から既存 id を取り出す（"…" / '…' / 引用符なし のいずれにも対応）。
+function readId(attrs) {
+  const m = attrs.match(/\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i);
+  return m ? (m[1] ?? m[2] ?? m[3]) : null;
+}
 
-    const scopedInner = inner.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (s, cssBody) => {
-      const { css, ok } = scopeCss(cssBody, figId);
-      if (!ok && warn) {
-        warn(`section "${sectionId}" の図 #${figId}: <style> に @規則/ネストを検出したためスコープ化をskip。` +
-          `章をまたぐクラス名衝突に注意（authoring-guide 参照）。`);
-      }
-      return `<style>${css}</style>`;
-    });
-    return `${openTag}${scopedInner}</svg>`;
+// 1 つの top-level svg を処理: id を付与/流用し、内部すべての <style>（入れ子 svg の分も含む）を
+// その figId 配下へスコープ化する。
+function processSvg(openTag, inner, closeTag, sectionId, n, warn) {
+  const attrs = openTag.replace(/^<svg/i, '').replace(/>$/, '');
+  const existingId = readId(attrs);
+  const figId = existingId || `fig-${sectionId}-${n}`;
+  const newOpen = existingId ? `<svg${attrs}>` : `<svg id="${figId}"${attrs}>`;
+
+  const scopedInner = inner.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (s, cssBody) => {
+    const { css, ok } = scopeCss(cssBody, figId);
+    if (!ok && warn) {
+      warn(`section "${sectionId}" の図 #${figId}: <style> に @規則/ネストを検出したためスコープ化をskip。` +
+        `章をまたぐクラス名衝突に注意（authoring-guide 参照）。`);
+    }
+    return `<style>${css}</style>`;
   });
+  return `${newOpen}${scopedInner}${closeTag}`;
+}
+
+// section 内の各 top-level <svg> に一意 id を付与し、その配下 <style> をスコープ化する。
+// 既に id を持つ svg はそれをスコープ id として流用（重複付与しない）。
+// 入れ子 <svg>（合法）は深さ計数で扱い、外側だけを 1 図として処理する。
+export function scopeSvgStyles(sectionHtml, sectionId, warn) {
+  const tokenRe = /<(\/)?svg\b[^>]*>/gi;
+  let m;
+  let depth = 0;
+  let openStart = -1;  // top-level 開始タグの先頭
+  let openEnd = -1;    // top-level 開始タグの直後
+  let n = 0;
+  let out = '';
+  let lastIndex = 0;
+  while ((m = tokenRe.exec(sectionHtml))) {
+    const isClose = !!m[1];
+    if (!isClose) {
+      if (/\/>$/.test(m[0])) continue; // 自己終了 <svg/> は中身なし。素通し。
+      if (depth === 0) { openStart = m.index; openEnd = tokenRe.lastIndex; }
+      depth += 1;
+    } else if (depth > 0) {
+      depth -= 1;
+      if (depth === 0) {
+        n += 1;
+        const openTag = sectionHtml.slice(openStart, openEnd);
+        const inner = sectionHtml.slice(openEnd, m.index);
+        const closeTag = sectionHtml.slice(m.index, tokenRe.lastIndex);
+        out += sectionHtml.slice(lastIndex, openStart) + processSvg(openTag, inner, closeTag, sectionId, n, warn);
+        lastIndex = tokenRe.lastIndex;
+      }
+    }
+  }
+  out += sectionHtml.slice(lastIndex);
+  return out;
 }
 
 // pages から「ソース basename / "<id>.html"（小文字） → #id」の対応表を作る。

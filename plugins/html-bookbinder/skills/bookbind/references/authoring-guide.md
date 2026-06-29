@@ -47,8 +47,8 @@
 1. **章をまたぐ `<style>` クラス名の衝突**は `build.mjs` が自動で防ぐ。各 `<svg>` に一意 id（`fig-<sectionId>-<n>`）を付け、その `<style>` 内セレクタを `#fig-… .cls` へスコープ化する。
    - 前提: SVG の `<style>` は**フラットなルール列**（`@media` や CSS ネストを含まない）。`@`規則やネストを検出した図はスコープ化を**スキップ**し警告する（その図だけ短いクラス名が他章と衝突し得る）。回避策: 図ごとにユニークなクラス名を使うか、`<style>` を使わずインライン属性で塗る。
 2. **ダーク同化**は2系統:
-   - インライン属性 `fill="#ffffff"` / `stroke="#94a3b8"` 等で塗ると、テーマの属性セレクタ（`.fig svg [fill="#ffffff"]{fill:var(--fig-box)}` …）が拾って暗トーンへ写像する。**白背景・中立グレーの図はインライン属性で塗る**のが最も手軽。
-   - 任意色を確実に追従させたいときは、図の色を CSS 変数で指定する: 例 `<rect fill="var(--fig-soft)"/>`、テキストは `fill="var(--fig-ink)"`。テーマが用意する図用変数: `--fig-bg --fig-box --fig-soft --fig-soft2 --fig-faint --fig-ink --fig-head --fig-sub --fig-line --fig-line2 --fig-line3`。
+   - **CSS変数で指定（推奨・確実）**: 図の色を `var(--fig-*)` で指定すると、ライト/ダークの両方で確実に追従する。例 `<rect fill="var(--fig-soft)"/>`、テキストは `fill="var(--fig-ink)"`。テーマが用意する図用変数: `--fig-bg --fig-box --fig-soft --fig-soft2 --fig-faint --fig-ink --fig-head --fig-sub --fig-line --fig-line2 --fig-line3`。
+   - **インライン属性で塗る（手軽・限定的）**: `fill="#ffffff"` / `stroke="#94a3b8"` 等は、テーマの属性セレクタが拾って暗トーンへ写像する。**ただし写像されるのは `document.css` に列挙された“小文字hex”の中立色だけ**（`#ffffff`/`#fff`/`#f1f5f9` …）。大文字 `#FFFFFF` や列挙外の色（`#fafafa` 等）は**マッチせずダークで明色のまま残る**ので、確実性が要るなら上の `var(--fig-*)` を使うこと。
    - `<style>` クラスで `fill:#ffffff` のように**固定色**を書くと、スコープ化はされるがダークには追従しない（属性セレクタはクラス由来の塗りにマッチしないため）。ダーク追従が要るならクラス内でも `var(--fig-*)` を使う。
 3. テキストのフォントはテーマが `.fig svg text` に当てるので、SVG 側で指定しなくてよい。
 

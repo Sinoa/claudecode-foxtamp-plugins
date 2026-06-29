@@ -45,7 +45,7 @@ async function main() {
   const { configPath, flags } = parseArgs(process.argv.slice(2));
   if (flags.help || !configPath) {
     console.log(USAGE);
-    process.exit(configPath ? 0 : 1);
+    process.exit(flags.help ? 0 : 1); // 明示的なヘルプ要求は成功(0)、config 不足は失敗(1)
   }
 
   const warnings = [];

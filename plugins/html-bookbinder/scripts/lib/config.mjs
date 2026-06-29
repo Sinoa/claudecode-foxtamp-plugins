@@ -9,9 +9,10 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve, isAbsolute, basename } from 'node:path';
 
 // "${CLAUDE_PLUGIN_ROOT}/..." 等のトークンを展開する。
+// 置換値を関数で渡し、pluginRoot に含まれる '$'（$&/$1 等）が特殊置換として解釈されるのを防ぐ。
 export function expandTokens(str, pluginRoot) {
   if (typeof str !== 'string') return str;
-  return str.replace(/\$\{CLAUDE_PLUGIN_ROOT\}/g, pluginRoot);
+  return str.replace(/\$\{CLAUDE_PLUGIN_ROOT\}/g, () => pluginRoot);
 }
 
 // 相対パスを baseDir 基準で絶対化（${...} 展開後）。
@@ -58,9 +59,9 @@ export async function loadConfig(configPath, pluginRoot) {
     seen.add(id);
 
     const hasSource = typeof page.source === 'string' && page.source.length > 0;
-    const hasHtml = typeof page.html === 'string';
+    const hasHtml = typeof page.html === 'string' && page.html.length > 0; // 空文字は source と同様に「無し」扱い（非対称を解消）
     if (hasSource === hasHtml) {
-      throw new Error(`pages[${i}] ("${id}") は source か html のいずれか一方が必要です。`);
+      throw new Error(`pages[${i}] ("${id}") は source か html のいずれか一方（非空）が必要です。`);
     }
     return {
       id,
