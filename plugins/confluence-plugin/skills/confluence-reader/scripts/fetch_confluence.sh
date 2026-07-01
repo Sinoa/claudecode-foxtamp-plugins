@@ -2,7 +2,8 @@
 # Confluence Page Fetcher
 # Usage: fetch_confluence.sh <pageId> [expand_fields]
 #
-# Environment variables:
+# Credentials are loaded from ~/.confluence/credentials (if present),
+# otherwise from the environment:
 #   CONFLUENCE_PAT       - Personal Access Token (required)
 #   CONFLUENCE_BASE_URL  - Base URL (required, e.g. https://confluence.example.com)
 
@@ -10,11 +11,19 @@ set -euo pipefail
 
 PAGE_ID="${1:?Usage: fetch_confluence.sh <pageId> [expand_fields]}"
 EXPAND="${2:-body.storage,version,space,ancestors}"
-BASE_URL="${CONFLUENCE_BASE_URL:?ERROR: CONFLUENCE_BASE_URL environment variable is not set.}"
+
+# 認証情報を ~/.confluence/credentials から読み込む（存在すれば）
+CRED_FILE="${HOME}/.confluence/credentials"
+if [ -f "$CRED_FILE" ]; then
+  # shellcheck source=/dev/null
+  source "$CRED_FILE"
+fi
+
+BASE_URL="${CONFLUENCE_BASE_URL:?ERROR: CONFLUENCE_BASE_URL is not set. Add it to ~/.confluence/credentials}"
 
 if [ -z "${CONFLUENCE_PAT:-}" ]; then
-  echo "ERROR: CONFLUENCE_PAT environment variable is not set." >&2
-  echo "Please set it: export CONFLUENCE_PAT=\"your-personal-access-token\"" >&2
+  echo "ERROR: CONFLUENCE_PAT is not set." >&2
+  echo "Add it to ~/.confluence/credentials (see plugin README)." >&2
   exit 1
 fi
 

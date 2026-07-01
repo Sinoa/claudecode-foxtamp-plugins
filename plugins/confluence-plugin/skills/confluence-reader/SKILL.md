@@ -10,14 +10,26 @@ description: セルフホスト型Confluenceのページ取得・検索・探索
 
 ## 前提条件
 
-環境変数 `CONFLUENCE_PAT` と `CONFLUENCE_BASE_URL` が設定されていること。
+認証情報ファイル `~/.confluence/credentials` が配置されていること。存在しない場合は以下で作成する:
 
 ```bash
-export CONFLUENCE_BASE_URL="https://confluence.example.com"
-export CONFLUENCE_PAT="your-personal-access-token"
+mkdir -p ~/.confluence
+cat > ~/.confluence/credentials << 'EOF'
+CONFLUENCE_BASE_URL="https://confluence.example.com"
+CONFLUENCE_PAT="your-personal-access-token"
+EOF
+chmod 600 ~/.confluence/credentials
 ```
 
-ベースURL: 環境変数 `CONFLUENCE_BASE_URL` で指定する（例: `https://confluence.example.com`）
+各 API リクエストの前に、セッション内で一度だけ読み込む:
+
+```bash
+source ~/.confluence/credentials
+```
+
+`source` により `CONFLUENCE_BASE_URL` と `CONFLUENCE_PAT` がシェル変数として設定され、以降の全 curl コマンド（`${CONFLUENCE_PAT}` / `${CONFLUENCE_BASE_URL}` を参照する部分）はそのまま動作する。
+
+ベースURL: `CONFLUENCE_BASE_URL` で指定する（例: `https://confluence.example.com`）
 
 ## 共通のcurlオプション
 

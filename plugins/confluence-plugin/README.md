@@ -10,7 +10,9 @@
 - **スペース操作** — スペース一覧・スペース内ページ一覧の取得
 - **添付ファイル** — ページの添付ファイル一覧取得・ダウンロード
 
-## 環境変数
+## 認証情報
+
+認証情報は `~/.confluence/credentials` に記述する。スキル・スクリプトは実行時にこのファイルを読み込む。
 
 | 変数名 | 必須 | 説明 |
 |--------|------|------|
@@ -18,8 +20,12 @@
 | `CONFLUENCE_PAT` | Yes | Personal Access Token（Bearer 認証） |
 
 ```bash
-export CONFLUENCE_BASE_URL="https://confluence.example.com"
-export CONFLUENCE_PAT="your-personal-access-token"
+mkdir -p ~/.confluence
+cat > ~/.confluence/credentials << 'EOF'
+CONFLUENCE_BASE_URL="https://confluence.example.com"
+CONFLUENCE_PAT="your-personal-access-token"
+EOF
+chmod 600 ~/.confluence/credentials
 ```
 
 ## 依存ツール
