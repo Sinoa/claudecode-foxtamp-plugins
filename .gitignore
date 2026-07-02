@@ -6,7 +6,6 @@ Thumbs.db
 .env
 .env.*
 .env.local
-!.env.example
 
 # Credentials
 *.pem
@@ -14,3 +13,4 @@ Thumbs.db
 *.p12
 credentials.json
 token.json
+.confluence/
