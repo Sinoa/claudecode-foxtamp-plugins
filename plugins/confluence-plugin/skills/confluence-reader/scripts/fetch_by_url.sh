@@ -16,21 +16,20 @@ EXPAND="${2:-body.storage,version,space,ancestors}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # Extract page ID from URL
+# bash 組み込みの =~ を使う（macOS 標準の BSD grep は -P 非対応のため grep に依存しない）。
+# bash 3.2 互換のため正規表現は変数に入れてから =~ に渡す。
 PAGE_ID=""
 
-# Pattern 1: /spaces/SPACE/pages/12345/...
-if echo "$URL" | grep -qoP '/pages/\d+'; then
-  PAGE_ID=$(echo "$URL" | grep -oP '/pages/\K\d+')
-fi
+RE_PAGES='/pages/([0-9]+)'            # Pattern 1: /spaces/SPACE/pages/12345/...
+RE_PAGEID='pageId=([0-9]+)'           # Pattern 2: ?pageId=12345
+RE_REST='/rest/api/content/([0-9]+)'  # Pattern 3: /rest/api/content/12345
 
-# Pattern 2: ?pageId=12345
-if [ -z "$PAGE_ID" ] && echo "$URL" | grep -qoP 'pageId=\d+'; then
-  PAGE_ID=$(echo "$URL" | grep -oP 'pageId=\K\d+')
-fi
-
-# Pattern 3: /rest/api/content/12345
-if [ -z "$PAGE_ID" ] && echo "$URL" | grep -qoP '/rest/api/content/\d+'; then
-  PAGE_ID=$(echo "$URL" | grep -oP '/rest/api/content/\K\d+')
+if [[ "$URL" =~ $RE_PAGES ]]; then
+  PAGE_ID="${BASH_REMATCH[1]}"
+elif [[ "$URL" =~ $RE_PAGEID ]]; then
+  PAGE_ID="${BASH_REMATCH[1]}"
+elif [[ "$URL" =~ $RE_REST ]]; then
+  PAGE_ID="${BASH_REMATCH[1]}"
 fi
 
 if [ -z "$PAGE_ID" ]; then
@@ -38,6 +37,7 @@ if [ -z "$PAGE_ID" ]; then
   echo "Supported URL formats:" >&2
   echo "  https://confluence.example.com/spaces/SPACE/pages/12345/Page+Title" >&2
   echo "  https://confluence.example.com/pages/viewpage.action?pageId=12345" >&2
+  echo "  https://confluence.example.com/rest/api/content/12345" >&2
   exit 1
 fi
 

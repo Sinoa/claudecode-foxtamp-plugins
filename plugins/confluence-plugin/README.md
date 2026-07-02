@@ -12,12 +12,13 @@
 
 ## 認証情報
 
-認証情報は `~/.confluence/credentials` に記述する。スキル・スクリプトは実行時にこのファイルを読み込む。
+認証情報は `~/.confluence/credentials` に記述する。スキル・スクリプトは実行時にこのファイルを読み込む（ファイルが無い場合は同名の環境変数にフォールバック）。
 
 | 変数名 | 必須 | 説明 |
 |--------|------|------|
 | `CONFLUENCE_BASE_URL` | Yes | Confluence のベース URL（例: `https://confluence.example.com`） |
 | `CONFLUENCE_PAT` | Yes | Personal Access Token（Bearer 認証） |
+| `CONFLUENCE_VERIFY_TLS` | No | `1` で TLS 証明書検証を有効化（既定は自己署名許可 `-k`） |
 
 ```bash
 mkdir -p ~/.confluence
@@ -30,9 +31,9 @@ chmod 600 ~/.confluence/credentials
 
 ## 依存ツール
 
-- `curl` — HTTP クライアント（自己署名証明書対応: `-k` フラグ使用）
+- `curl` — HTTP クライアント（既定で自己署名証明書対応: `-k`。`CONFLUENCE_VERIFY_TLS=1` で検証有効化）
 - `jq` — JSON パーサー（推奨、なくても動作可能）
-- `grep` — Perl 正規表現サポート（`-oP` フラグ、URL 解析に使用）
+- `bash` 3.2+ — macOS 標準 bash で動作（URL 解析は bash 組み込み正規表現。GNU grep 等の追加導入は不要）
 
 ## 使い方
 

@@ -6,7 +6,7 @@ description: セルフホスト型Confluenceのページ取得・検索・探索
 # Confluence Reader
 
 セルフホスト型Confluenceからページの取得・検索・探索を行うスキル。
-依存: `curl` と `jq`（jqが無い場合はJSONを直接読み取る）
+依存: `curl`（`jq` は任意。レスポンスJSONの整形・抽出に使うと便利）
 
 ## 前提条件
 
@@ -28,6 +28,8 @@ source ~/.confluence/credentials
 ```
 
 `source` により `CONFLUENCE_BASE_URL` と `CONFLUENCE_PAT` がシェル変数として設定され、以降の全 curl コマンド（`${CONFLUENCE_PAT}` / `${CONFLUENCE_BASE_URL}` を参照する部分）はそのまま動作する。
+
+なお、同梱スクリプト（パターン1で使用）は実行時に自分で credentials を読み込むため、この `source` は生の curl コマンドを使う場合にのみ必要。
 
 ベースURL: `CONFLUENCE_BASE_URL` で指定する（例: `https://confluence.example.com`）
 
@@ -58,14 +60,27 @@ URL https://confluence.example.com/spaces/DEV/pages/12345/ページタイトル 
 
 ### 手順
 
-**Step 1** — URLからページIDを抽出する:
+**Step 1** — 同梱スクリプトにURLを渡す（ページID抽出と取得を一括で行う）:
 
-| URLパターン | 抽出方法 |
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/skills/confluence-reader/scripts/fetch_by_url.sh" "<confluence_url>"
+```
+
+対応URLパターン:
+
+| URLパターン | 抽出されるID |
 |---|---|
 | `/spaces/{spaceKey}/pages/{pageId}/{title}` | `/pages/` 直後の数字 |
 | `/pages/viewpage.action?pageId={pageId}` | `pageId=` の値 |
+| `/rest/api/content/{pageId}` | 末尾の数字 |
 
-**Step 2** — ページコンテンツを取得する:
+ページIDが既に分かっている場合は直接取得する:
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/skills/confluence-reader/scripts/fetch_confluence.sh" "<pageId>"
+```
+
+スクリプトが使えない場合のフォールバック — 上の表に従いURLからページIDを手動で抽出し、curl で直接取得する:
 
 ```bash
 curl -s -k \
@@ -74,7 +89,7 @@ curl -s -k \
   "${CONFLUENCE_BASE_URL}/rest/api/content/{pageId}?expand=body.storage,version,space,ancestors"
 ```
 
-**Step 3** — レスポンスの主要フィールドを読み取る:
+**Step 2** — レスポンスの主要フィールドを読み取る:
 
 - `title` — ページタイトル
 - `body.storage.value` — 本文（HTML形式、Confluenceマクロ含む）
@@ -99,26 +114,29 @@ curl -s -k \
 
 ```bash
 # タイトルで検索（あいまい検索）
-curl -s -k \
+curl -s -k -G \
   -H "Authorization: Bearer ${CONFLUENCE_PAT}" \
   -H "Accept: application/json" \
-  "${CONFLUENCE_BASE_URL}/rest/api/content/search?cql=type=page+AND+title~\"検索ワード\"&limit=10&expand=version,space"
+  --data-urlencode 'cql=type=page AND title~"検索ワード"' \
+  "${CONFLUENCE_BASE_URL}/rest/api/content/search?limit=10&expand=version,space"
 ```
 
 ```bash
 # タイトル＋本文のフルテキスト検索
-curl -s -k \
+curl -s -k -G \
   -H "Authorization: Bearer ${CONFLUENCE_PAT}" \
   -H "Accept: application/json" \
-  "${CONFLUENCE_BASE_URL}/rest/api/content/search?cql=type=page+AND+text~\"検索ワード\"&limit=10&expand=version,space"
+  --data-urlencode 'cql=type=page AND text~"検索ワード"' \
+  "${CONFLUENCE_BASE_URL}/rest/api/content/search?limit=10&expand=version,space"
 ```
 
 ```bash
 # 特定スペース内に絞って検索
-curl -s -k \
+curl -s -k -G \
   -H "Authorization: Bearer ${CONFLUENCE_PAT}" \
   -H "Accept: application/json" \
-  "${CONFLUENCE_BASE_URL}/rest/api/content/search?cql=space=SPACEKEY+AND+type=page+AND+title~\"検索ワード\"&limit=10&expand=version,space"
+  --data-urlencode 'cql=space=SPACEKEY AND type=page AND title~"検索ワード"' \
+  "${CONFLUENCE_BASE_URL}/rest/api/content/search?limit=10&expand=version,space"
 ```
 
 **Step 2** — 検索結果から関連ページを選択する:
@@ -132,7 +150,7 @@ curl -s -k \
 
 **Step 3** — 関連性の高いページの詳細を取得する:
 
-検索結果から目的に合うページのIDを使い、パターン1のStep 2と同じ方法で本文を取得する。
+検索結果から目的に合うページのIDを使い、パターン1の `fetch_confluence.sh`（またはフォールバックの curl）で本文を取得する。
 
 ### CQLの主なオペレータ
 
@@ -146,7 +164,7 @@ curl -s -k \
 
 ### 検索のコツ
 
-- 日本語の検索ワードはURLエンコードが必要。curlは `--data-urlencode` を使うか、事前にエンコードする
+- 上記例の `-G --data-urlencode` により、日本語やスペースを含むCQLも自動でURLエンコードされる。cqlをURLに直接埋め込む場合は事前エンコードが必要
 - 検索ワードが長すぎると結果が返らないことがある。短いキーワードから試す
 - ヒットしない場合は `title~` を `text~` に変えてフルテキスト検索を試す
 
