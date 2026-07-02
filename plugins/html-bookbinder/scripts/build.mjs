@@ -94,7 +94,7 @@ async function main() {
       await renderPdf(config.output.printHtml, config.output.pdf, config.pdf, chrome);
       log(`✓ PDF を生成: ${rel(config.output.pdf)}  （Chrome: ${chrome}）`);
     } catch (e) {
-      if (e && e.code === 'ERR_MODULE_NOT_FOUND') {
+      if (e && (e.code === 'ERR_MODULE_NOT_FOUND' || e.code === 'PUPPETEER_CORE_NOT_FOUND')) {
         console.error(
           `\n⚠ PDF 出力には puppeteer-core が必要です。HTML は生成済みです。\n` +
           `  作業ディレクトリで次を実行してください:\n` +

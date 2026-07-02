@@ -1,10 +1,11 @@
-// PDF レンダリング（任意機能）。puppeteer-core をこのモジュールでだけ import するので、
-// 未導入なら build.mjs 側の動的 import が ERR_MODULE_NOT_FOUND で失敗し、案内に切り替わる。
+// PDF レンダリング（任意機能）。puppeteer-core は renderPdf 実行時に
+// 利用者の作業ディレクトリ → プラグインディレクトリ の順で解決・遅延ロードする。
 // HTML 生成本体はこのファイルに一切依存しない（依存ゼロ要件を満たす）。
 
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import puppeteer from 'puppeteer-core';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
 
 // プラットフォーム別のシステム Chrome/Chromium 候補。
 const CANDIDATES = {
@@ -52,8 +53,30 @@ export function resolveChrome({ chromePath, chromePathEnv } = {}) {
   );
 }
 
+// puppeteer-core を 利用者の作業ディレクトリ → プラグインディレクトリ の順に解決して import する。
+// bare import はこのファイルの場所（プラグイン側）基準でしか探索されず、インストール済み
+// プラグインでは「作業ディレクトリで npm i puppeteer-core」した分が見つからないため。
+async function loadPuppeteer() {
+  const bases = [join(process.cwd(), '__resolve__.mjs'), import.meta.url];
+  for (const base of bases) {
+    let resolved;
+    try {
+      resolved = createRequire(base).resolve('puppeteer-core');
+    } catch {
+      continue;
+    }
+    const ns = await import(pathToFileURL(resolved).href);
+    const mod = ns.default ?? ns; // CJS エントリ解決時は default = module.exports
+    return mod.default ?? mod;    // その中の default（Puppeteer インスタンス）を優先
+  }
+  const err = new Error('puppeteer-core が見つかりません');
+  err.code = 'PUPPETEER_CORE_NOT_FOUND';
+  throw err;
+}
+
 // print 用 HTML を Chrome で開き、しおり付き単一 PDF を出力する。
 export async function renderPdf(printHtmlPath, outPdfPath, pdfOpts, chromePath) {
+  const puppeteer = await loadPuppeteer();
   const browser = await puppeteer.launch({ executablePath: chromePath, headless: true });
   try {
     const page = await browser.newPage();

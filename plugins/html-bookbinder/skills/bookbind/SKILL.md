@@ -124,9 +124,9 @@ CLI オプション: `--pdf`（PDF も出力）, `--print`（print 用 HTML も�
 
 ## テーマと同梱アセット
 
-- 既定テーマ `assets/themes/document.css`: CSS 変数ベース。ライト値を `:root`、ダーク値を `@media (prefers-color-scheme: dark)` と `:root[data-theme="dark"]` の両方に。`@media print` と `@page { size:A4 }` を内蔵。
+- 既定テーマ `assets/themes/document.css`: CSS 変数ベース。ライト/ダークの色は `light-dark()` 関数で1か所に集約し、`color-scheme: light dark` で OS 追従。`:root[data-theme="light"|"dark"]` の `color-scheme` 上書きで手動固定に対応。`@media print` と `@page { size:A4 }` を内蔵。
 - `assets/theme.js`: ナビ右端に切替ボタンを注入し `localStorage('theme')` に永続。`theme.toggle:true` 時に build がインライン化。
-- ちらつき防止: `theme.default:"auto"` のとき `<head>` 先頭で保存テーマを初回描画前に適用するスクリプトが入る。
+- ちらつき防止: `theme.default:"auto"` またはトグル有効時、`<head>` 内で保存テーマを初回描画前に適用するスクリプトが入る。
 - 配色を変えたい場合は `document.css` をコピーして変数値を編集し、`theme.css` でそれを指す。
 
 ## PDF出力（任意・opt-in）
